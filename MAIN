@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>⚽ Porra Mundial 2026 — Football Knowledge</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg-deep: #0a0f0d;
+    --bg-card: #131c18;
+    --bg-card-2: #1a2620;
+    --grass: #00ff88;
+    --grass-dim: #00cc6e;
+    --gold: #ffc857;
+    --gold-dim: #d4a437;
+    --text: #e8f0ec;
+    --text-dim: #8a9a93;
+    --border: #243029;
+    --danger: #ff5470;
+    --warn: #ffb547;
+  }
+  * { -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg-deep); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+  body { background-image: radial-gradient(ellipse at top, rgba(0,255,136,0.04) 0%, transparent 50%), radial-gradient(ellipse at bottom, rgba(255,200,87,0.03) 0%, transparent 50%); min-height: 100vh; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; }
+  .card-2 { background: var(--bg-card-2); border: 1px solid var(--border); border-radius: 12px; }
+  .pill { padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; display: inline-flex; align-items: center; gap: 4px; }
+  .pill-x1   { background: rgba(138,154,147,0.18); color: #b8c5be; }
+  .pill-x12  { background: rgba(0,255,136,0.12);   color: var(--grass); }
+  .pill-x14  { background: rgba(255,200,87,0.15);  color: var(--gold); }
+  .pill-x16  { background: rgba(255,84,112,0.18);  color: var(--danger); }
+  .input-score { background: var(--bg-deep); border: 1px solid var(--border); border-radius: 10px; width: 48px; height: 48px; text-align: center; font-size: 22px; font-weight: 700; color: var(--text); transition: all .15s; }
+  .input-score:focus { outline: none; border-color: var(--grass); box-shadow: 0 0 0 3px rgba(0,255,136,0.15); }
+  .input-score.filled { border-color: var(--grass-dim); }
+  .btn { padding: 12px 18px; border-radius: 12px; font-weight: 700; transition: all .15s; font-size: 14px; }
+  .btn-primary { background: var(--grass); color: #001a0e; }
+  .btn-primary:hover:not(:disabled) { background: var(--grass-dim); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-gold { background: var(--gold); color: #2a1d00; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { background: var(--bg-card-2); }
+  .tab-btn { flex: 1; padding: 14px 8px; font-weight: 600; font-size: 13px; color: var(--text-dim); position: relative; transition: all .2s; }
+  .tab-btn.active { color: var(--grass); }
+  .tab-btn.active::after { content: ''; position: absolute; bottom: 0; left: 20%; right: 20%; height: 3px; background: var(--grass); border-radius: 3px 3px 0 0; }
+  .float-save { position: fixed; bottom: 80px; right: 18px; z-index: 50; box-shadow: 0 8px 24px rgba(0,255,136,0.3); }
+  .save-ok { animation: pulseOk 0.6s ease; }
+  @keyframes pulseOk { 0%{transform:scale(1)} 50%{transform:scale(1.08); box-shadow: 0 0 0 12px rgba(0,255,136,0)} 100%{transform:scale(1)} }
+  .skel { background: linear-gradient(90deg, var(--bg-card) 0%, var(--bg-card-2) 50%, var(--bg-card) 100%); background-size: 200% 100%; animation: skel 1.2s infinite; }
+  @keyframes skel { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); margin: 0 6px; transition: all .15s; }
+  .pin-dot.filled { background: var(--grass); border-color: var(--grass); }
+  .modal-bg { background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+  .scroll-x { overflow-x: auto; scrollbar-width: none; }
+  .scroll-x::-webkit-scrollbar { display: none; }
+  .badge-master { background: linear-gradient(135deg, var(--gold), #ff8c42); color: #2a1d00; }
+  .glow-grass { box-shadow: 0 0 20px rgba(0,255,136,0.15); }
+  details summary { list-style: none; cursor: pointer; }
+  details summary::-webkit-details-marker { display: none; }
+  .flag { font-size: 22px; line-height: 1; }
+  @media (max-width: 380px) { .input-score { width: 42px; height: 42px; font-size: 19px; } }
+</style>
+</head>
+<body class="pb-20">
+
+<div id="app">
+  <div class="flex items-center justify-center min-h-screen">
+    <div class="text-center">
+      <div class="text-5xl mb-3">⚽</div>
+      <div class="text-grass-dim animate-pulse" style="color: var(--grass)">Cargando...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIGURACIÓN — ENLACE DIRECTO CON TU SUPABASE REAL
+// ═══════════════════════════════════════════════════════════════
+const SUPABASE_URL  = 'https://grcrloyydcmzecwvuvng.supabase.co'; 
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdyY3Jsb3l5ZGNtemVjd3Z1dm5nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3Mzk5NzksImV4cCI6MjA5NjMxNTk3OX0.z4BdIFEBksoO8t4jHFtQyesCd9dPz_oLmGlaiRsEdJ8'; 
+const ADMIN_PIN     = '7777'; 
+
+// ═══════════════════════════════════════════════════════════════
+// CONSTANTES DE PUNTUACIÓN
+// ═══════════════════════════════════════════════════════════════
+const PUNTOS_BASE = 3;
+const BONUS_EXACTO = 5;
+const UNDERDOG_THRESHOLD = 1.4; 
+
+function multiplicadorPorCuota(cuota) {
+  if (cuota <= 1.5) return 1.0;
+  if (cuota <= 2.5) return 1.2;
+  if (cuota <= 5.0) return 1.4;
+  return 1.6;
+}
+function pillClassMult(m) {
+  if (m === 1.0) return 'pill-x1';
+  if (m === 1.2) return 'pill-x12';
+  if (m === 1.4) return 'pill-x14';
+  return 'pill-x16';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DATOS DEL MUNDIAL 2026
+// ═══════════════════════════════════════════════════════════════
+const EQUIPOS = {
+  MEX: { flag:'🇲🇽', name:'México',    rank:15 },
+  RSA: { flag:'🇿🇦', name:'Sudáfrica', rank:59 },
+  KOR: { flag:'🇰🇷', name:'Corea Rep', rank:23 },
+  CZE: { flag:'🇨🇿', name:'Chequia',   rank:36 },
+  CAN: { flag:'🇨🇦', name:'Canadá',    rank:30 },
+  BIH: { flag:'🇧🇦', name:'Bosnia',    rank:74 },
+  QAT: { flag:'🇶🇦', name:'Qatar',     rank:53 },
+  SUI: { flag:'🇨🇭', name:'Suiza',     rank:18 },
+  BRA: { flag:'🇧🇷', name:'Brasil',    rank:5  },
+  MAR: { flag:'🇲🇦', name:'Marruecos', rank:14 },
+  HAI: { flag:'🇭🇹', name:'Haití',     rank:84 },
+  SCO: { flag:'🏴%A7%E2%80%9D%C3%A6%C3%B3%C3%A3', name:'Escocia',   rank:33 },
+  USA: { flag:'🇺🇸', name:'EE.UU.',    rank:16 },
+  PAR: { flag:'🇵🇾', name:'Paraguay',  rank:42 },
+  AUS: { flag:'🇦🇺', name:'Australia', rank:26 },
+  TUR: { flag:'🇹🇷', name:'Turquía',   rank:27 },
+  GER: { flag:'🇩🇪', name:'Alemania',  rank:9  },
+  CUW: { flag:'🇨🇼', name:'Curazao',   rank:82 },
+  CIV: { flag:'🇨🇮', name:'C. Marfil', rank:41 },
+  ECU: { flag:'🇪🇨', name:'Ecuador',   rank:24 },
+  NED: { flag:'🇳🇱', name:'Holanda',   rank:7  },
+  JPN: { flag:'🇯🇵', name:'Japón',     rank:17 },
+  SWE: { flag:'🇸🇪', name:'Suecia',    rank:39 },
+  TUN: { flag:'🇹🇳', name:'Túnez',     rank:50 },
+  BEL: { flag:'🇧🇪', name:'Bélgica',   rank:8  },
+  EGY: { flag:'🇪🇬', name:'Egipto',    rank:34 },
+  IRN: { flag:'🇮🇷', name:'Irán',      rank:20 },
+  NZL: { flag:'🇳🇿', name:'N. Zelanda',rank:86 },
+  ESP: { flag:'🇪🇸', name:'España',    rank:1  },
+  CPV: { flag:'🇨🇻', name:'Cabo Verde',rank:70 },
+  KSA: { flag:'🇸🇦', name:'A. Saudí',  rank:60 },
+  URU: { flag:'🇺🇾', name:'Uruguay',   rank:12 },
+  FRA: { flag:'🇫🇷', name:'Francia',    rank:3  },
+  SEN: { flag:'🇸🇳', name:'Senegal',   rank:19 },
+  IRQ: { flag:'🇮🇶', name:'Irak',      rank:58 },
+  NOR: { flag:'🇳🇴', name:'Noruega',   rank:38 },
+  ARG: { flag:'🇦🇷', name:'Argentina', rank:2  },
+  ALG: { flag:'🇩🇿', name:'Argelia',   rank:35 },
+  AUT: { flag:'🇦🇹', name:'Austria',   rank:22 },
+  JOR: { flag:'🇯🇴', name:'Jordania',  rank:64 },
+  POR: { flag:'🇵🇹', name:'Portugal',  rank:6  },
+  COD: { flag:'🇨🇩', name:'RD Congo',  rank:55 },
+  UZB: { flag:'🇺🇿', name:'Uzbekistán',rank:57 },
+  COL: { flag:'🇨🇴', name:'Colombia',  rank:13 },
+  ENG: { flag:'🏴%A7%E2%80%9D%C3%A6%C3%B3%C3%A3', name:'Inglaterra',rank:4 },
+  CRO: { flag:'🇭🇷', name:'Croacia',   rank:10 },
+  GHA: { flag:'🇬🇭', name:'Ghana',     rank:73 },
+  PAN: { flag:'🇵🇦', name:'Panamá',    rank:32 },
+};
+
+const GRUPOS = {
+  A: ['MEX','RSA','KOR','CZE'], B: ['CAN','BIH','QAT','SUI'], C: ['BRA','MAR','HAI','SCO'],
+  D: ['USA','PAR','AUS','TUR'], E: ['GER','CUW','CIV','ECU'], F: ['NED','JPN','SWE','TUN'],
+  G: ['BEL','EGY','IRN','NZL'], H: ['ESP','CPV','KSA','URU'], I: ['FRA','SEN','IRQ','NOR'],
+  J: ['ARG','ALG','AUT','JOR'], K: ['POR','COD','UZB','COL'], L: ['ENG','CRO','GHA','PAN'],
+};
+
+const PARTIDOS_GRUPOS = [
+  // J1
+  ['A1','A','MEX','RSA','11 Jun',1],['A2','A','KOR','CZE','11 Jun',1],
+  ['B1','B','CAN','BIH','12 Jun',1],['B2','B','QAT','SUI','13 Jun',1],
+  ['C1','C','BRA','MAR','13 Jun',1],['C2','C','HAI','SCO','13 Jun',1],
+  ['D1','D','USA','PAR','12 Jun',1],['D2','D','AUS','TUR','13 Jun',1],
+  ['E1','E','GER','CUW','14 Jun',1],['E2','E','CIV','ECU','14 Jun',1],
+  ['F1','F','NED','JPN','14 Jun',1],['F2','F','SWE','TUN','14 Jun',1],
+  ['G1','G','BEL','EGY','15 Jun',1],['G2','G','IRN','NZL','15 Jun',1],
+  ['H1','H','ESP','CPV','15 Jun',1],['H2','H','KSA','URU','15 Jun',1],
+  ['I1','I','FRA','SEN','16 Jun',1],['I2','I','IRQ','NOR','16 Jun',1],
+  ['J1','J','ARG','ALG','16 Jun',1],['J2','J','AUT','JOR','16 Jun',1],
+  ['K1','K','POR','COD','17 Jun',1],['K2','K','UZB','COL','17 Jun',1],
+  ['L1','L','ENG','CRO','17 Jun',1],['L2','L','GHA','PAN','17 Jun',1],
+  // J2
+  ['A3','A','CZE','RSA','18 Jun',2],['A4','A','MEX','KOR','18 Jun',2],
+  ['B3','B','SUI','BIH','18 Jun',2],['B4','B','CAN','QAT','18 Jun',2],
+  ['C3','C','SCO','MAR','19 Jun',2],['C4','C','BRA','HAI','19 Jun',2],
+  ['D3','D','USA','AUS','19 Jun',2],['D4','D','TUR','PAR','19 Jun',2],
+  ['E3','E','GER','CIV','20 Jun',2],['E4','E','ECU','CUW','20 Jun',2],
+  ['F3','F','NED','SWE','20 Jun',2],['F4','F','TUN','JPN','20 Jun',2],
+  ['G3','G','BEL','IRN','21 Jun',2],['G4','G','NZL','EGY','21 Jun',2],
+  ['H3','H','ESP','KSA','21 Jun',2],['H4','H','URU','CPV','21 Jun',2],
+  ['I3','I','FRA','IRQ','22 Jun',2],['I4','I','NOR','SEN','22 Jun',2],
+  ['J3','J','ARG','AUT','22 Jun',2],['J4','J','JOR','ALG','22 Jun',2],
+  ['K3','K','POR','UZB','23 Jun',2],['K4','K','COL','COD','23 Jun',2],
+  ['L3','L','ENG','GHA','23 Jun',2],['L4','L','PAN','CRO','23 Jun',2],
+  // J3
+  ['A5','A','CZE','MEX','24 Jun',3],['A6','A','RSA','KOR','24 Jun',3],
+  ['B5','B','SUI','CAN','24 Jun',3],['B6','B','BIH','QAT','24 Jun',3],
+  ['C5','C','SCO','BRA','24 Jun',3],['C6','C','MAR','HAI','24 Jun',3],
+  ['D5','D','TUR','USA','25 Jun',3],['D6','D','PAR','AUS','25 Jun',3],
+  ['E5','E','CUW','CIV','25 Jun',3],['E6','E','ECU','GER','25 Jun',3],
+  ['F5','F','JPN','SWE','25 Jun',3],['F6','F','TUN','NED','25 Jun',3],
+  ['G5','G','EGY','IRN','26 Jun',3],['G6','G','NZL','BEL','26 Jun',3],
+  ['H5','H','CPV','KSA','26 Jun',3],['H6','H','URU','ESP','26 Jun',3],
+  ['I5','I','NOR','FRA','26 Jun',3],['I6','I','SEN','IRQ','26 Jun',3],
+  ['J5','J','JOR','ARG','27 Jun',3],['J6','J','ALG','AUT','27 Jun',3],
+  ['K5','K','COL','POR','27 Jun',3],['K6','K','COD','UZB','27 Jun',3],
+  ['L5','L','PAN','ENG','27 Jun',3],['L6','L','CRO','GHA','27 Jun',3],
+];
+
+const CUOTAS_INICIALES = {
+  A1:[1.40,4.50,8.50],  A2:[2.30,3.20,3.10],  A3:[3.20,3.30,2.20],  A4:[1.55,3.80,6.50],  A5:[3.50,3.20,2.10],  A6:[2.70,3.20,2.70],
+  B1:[1.65,3.70,5.50],  B2:[3.00,3.20,2.40],  B3:[1.50,4.00,6.50],  B4:[2.20,3.20,3.40],  B5:[2.50,3.10,3.00],  B6:[2.10,3.10,3.80],
+  C1:[1.50,4.30,7.00],  C2:[2.80,3.20,2.55],  C3:[2.70,3.10,2.75],  C4:[1.20,6.50,15.0],  C5:[15.0,7.00,1.20],  C6:[2.10,3.20,3.70],
+  D1:[1.95,3.40,4.00],  D2:[2.30,3.20,3.20],  D3:[1.85,3.50,4.20],  D4:[2.55,3.20,2.85],  D5:[2.75,3.20,2.65],  D6:[2.50,3.20,2.90],
+  E1:[1.25,6.00,12.0],  E2:[2.20,3.20,3.40],  E3:[1.75,3.70,4.80],  E4:[2.10,3.30,3.70],  E5:[3.80,3.30,2.00],  E6:[3.50,3.30,2.15],
+  F1:[1.55,4.00,6.00],  F2:[2.50,3.20,2.90],  F3:[2.10,3.30,3.60],  F4:[3.20,3.30,2.30],  F5:[2.50,3.20,2.90],  F6:[5.50,3.80,1.65],
+  G1:[1.50,4.20,6.80],  G2:[1.85,3.50,4.50],  G3:[2.50,3.10,2.95],  G4:[5.00,3.70,1.70],  G5:[2.55,3.10,2.90],  G6:[6.50,4.00,1.55],
+  H1:[1.20,6.50,15.0],  H2:[3.40,3.20,2.20],  H3:[1.25,6.00,12.0],  H4:[2.10,3.20,3.60],  H5:[2.80,3.10,2.65],  H6:[4.50,3.60,1.80],
+  I1:[1.40,4.50,8.00],  I2:[2.80,3.20,2.60],  I3:[1.35,5.00,9.00],  I4:[2.60,3.10,2.85],  I5:[5.00,3.70,1.70],  I6:[1.75,3.50,4.80],
+  J1:[1.30,5.50,10.0],  J2:[2.20,3.10,3.40],  J3:[1.85,3.50,4.50],  J4:[3.50,3.20,2.10],  J5:[10.0,5.50,1.30],  J6:[2.30,3.10,3.30],
+  K1:[1.45,4.50,7.50],  K2:[2.50,3.10,2.90],  K3:[2.20,3.20,3.40],  K4:[1.95,3.30,4.00],  K5:[3.00,3.20,2.45],  K6:[3.60,3.20,2.05],
+  L1:[1.95,3.40,4.00],  L2:[1.85,3.40,4.50],  L3:[1.45,4.50,7.00],  L4:[5.50,3.80,1.65],  L5:[8.00,4.50,1.40],  L6:[2.20,3.20,3.40],
+};
+
+const R32_SLOTS = [
+  ['R32-1', 'A2', 'B2'], ['R32-2', 'C1', 'F2'], ['R32-3', 'E1', 'T_ABCDF'], ['R32-4', 'F1', 'C2'],
+  ['R32-5', 'E2', 'I2'], ['R32-6', 'I1', 'T_CDFGH'], ['R32-7', 'A1', 'T_CEFHI'], ['R32-8', 'L1', 'T_EHIJK'],
+  ['R32-9', 'G1', 'T_AEHIJ'], ['R32-10','D1', 'T_BEFIJ'], ['R32-11','H1', 'J2'], ['R32-12','K2', 'L2'],
+  ['R32-13','B1', 'T_EFGIJ'], ['R32-14','D2', 'G2'], ['R32-15','J1', 'H2'], ['R32-16','K1', 'T_DEIJL'],
+];
+const R16_SLOTS = [
+  ['R16-1', 1, 2],   ['R16-2', 3, 4],   ['R16-3', 5, 6],   ['R16-4', 7, 8],
+  ['R16-5', 9, 10],  ['R16-6', 11, 12], ['R16-7', 13, 14], ['R16-8', 15, 16],
+];
+const QF_SLOTS = [['QF-1', 1, 2], ['QF-2', 3, 4], ['QF-3', 5, 6], ['QF-4', 7, 8]];
+const SF_SLOTS = [['SF-1', 1, 2], ['SF-2', 3, 4]];
+const FINAL_SLOTS = [['F3', 1, 2, 'tercer'], ['F1', 1, 2, 'final']];
+
+// ═══════════════════════════════════════════════════════════════
+// SUPABASE INIT
+// ═══════════════════════════════════════════════════════════════
+let supa = null;
+let SUPA_ON = false;
+if (SUPABASE_URL && SUPABASE_ANON) {
+  try { supa = supabase.createClient(SUPABASE_URL, SUPABASE_ANON); SUPA_ON = true; }
+  catch(e) { console.warn('Supabase init falló:', e); }
+}
+
+const State = {
+  user: null, isAdmin: false, tab: 'predicciones', faseTab: 'grupos',
+  cuotas: {...CUOTAS_INICIALES}, cuotasModificadas: false,
+  predicciones: {}, resultados: {}, allUsers: [], allPredicciones: {},
+};
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS & AUTH
+// ═══════════════════════════════════════════════════════════════
+async function hashPin(pin) {
+  const buf = new TextEncoder().encode(pin + ':porra2026');
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function tendencia(gl, gv) { return gl > gv ? '1' : gl < gv ? '2' : 'X'; }
+function $(sel, root=document) { return root.querySelector(sel); }
+function $$(sel, root=document) { return Array.from(root.querySelectorAll(sel)); }
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+
+function toast(msg, type='ok') {
+  const colors = { ok:'#00ff88', err:'#ff5470', warn:'#ffb547' };
+  const t = el(`<div style="position:fixed;top:20px;left:50%;transform:translateX(-50%);background:${colors[type]};color:#001a0e;padding:10px 18px;border-radius:10px;font-weight:700;z-index:1000;box-shadow:0 4px 20px rgba(0,0,0,0.3)">${msg}</div>`);
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2200);
+}
+
+const LS = {
+  saveUser(u){ localStorage.setItem('porra_user', JSON.stringify(u)); },
+  loadUser(){ try { return JSON.parse(localStorage.getItem('porra_user')); } catch{ return null; } },
+  clearUser(){ localStorage.removeItem('porra_user'); localStorage.removeItem('porra_admin'); },
+  saveAdmin(b){ localStorage.setItem('porra_admin', b ? '1':'0'); },
+  loadAdmin(){ return localStorage.getItem('porra_admin') === '1'; },
+  savePred(uid, preds){ localStorage.setItem('porra_pred_'+uid, JSON.stringify(preds)); },
+  loadPred(uid){ try { return JSON.parse(localStorage.getItem('porra_pred_'+uid)) || {}; } catch{ return {}; } },
+  saveCuotas(c){ localStorage.setItem('porra_cuotas', JSON.stringify(c)); },
+  loadCuotas(){ try { return JSON.parse(localStorage.getItem('porra_cuotas')); } catch{ return null; } },
+  saveResults(r){ localStorage.setItem('porra_results', JSON.stringify(r)); },
+  loadResults(){ try { return JSON.parse(localStorage.getItem('porra_results')) || {}; } catch{ return {}; } },
+};
+
+async function login(nombre, pin) {
+  nombre = nombre.trim();
+  if (!nombre || pin.length !== 4) throw new Error('Datos inválidos');
+  const ph = await hashPin(pin);
+  if (!SUPA_ON) return { id: 'local_' + nombre.toLowerCase(), nombre };
+
+  let { data: matches } = await supa.from('usuarios').select('*').ilike('nombre', nombre);
+  const existing = matches && matches.length ? matches[0] : null;
+  if (existing) {
+    if (existing.pin_hash !== ph) throw new Error('PIN incorrecto');
+    return { id: existing.id, nombre: existing.nombre };
+  }
+  const { data: created, error } = await supa.from('usuarios').insert({ nombre, pin_hash: ph }).select().single();
+  if (error) {
+    if (error.code === '23505') throw new Error('Ese nombre ya está en uso');
+    throw new Error('No se pudo crear: ' + error.message);
+  }
+  return { id: created.id, nombre: created.nombre };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CARGA Y GUARDADO DE DATOS
+// ═══════════════════════════════════════════════════════════════
+async function cargarCuotas() {
+  if (SUPA_ON) {
+    const { data } = await supa.from('cuotas').select('*');
+    if (data && data.length) {
+      data.forEach(c => State.cuotas[c.match_id] = [c.cuota_1, c.cuota_x, c.cuota_2]);
+      State.cuotasModificadas = data.some(c => c.fuente && c.fuente !== 'estimacion');
+      LS.saveCuotas(State.cuotas);
+      return;
+    }
+  }
+  const ls = LS.loadCuotas(); if (ls) State.cuotas = ls;
+}
+
+async function cargarResultados() {
+  if (SUPA_ON) {
+    const { data } = await supa.from('resultados').select('*');
+    if (data) {
+      State.resultados = {};
+      data.forEach(r => State.resultados[r.match_id] = { gl: r.gol_local, gv: r.gol_visitante });
+      LS.saveResults(State.resultados);
+      return;
+    }
+  }
+  State.resultados = LS.loadResults();
+}
+
+async function cargarPredicciones(uid) {
+  if (SUPA_ON && !uid.startsWith('local_')) {
+    const { data } = await supa.from('predicciones').select('*').eq('user_id', uid);
+    if (data) {
+      State.predicciones = {};
+      data.forEach(p => State.predicciones[p.match_id] = {
+        gl: p.gol_local, gv: p.gol_visitante,
+        cuota: parseFloat(p.cuota_apostada), mult: parseFloat(p.multiplicador), tend: p.tendencia, fase: p.fase
+      });
+      LS.savePred(uid, State.predicciones);
+      return;
+    }
+  }
+  State.predicciones = LS.loadPred(uid);
+}
+
+async function cargarTodasPredicciones() {
+  if (!SUPA_ON) { State.allUsers = []; State.allPredicciones = {}; return; }
+  const { data: users } = await supa.from('usuarios').select('id, nombre');
+  State.allUsers = users || [];
+  const { data: preds } = await supa.from('predicciones').select('*');
+  State.allPredicciones = {};
+  (preds||[]).forEach(p => {
+    if (!State.allPredicciones[p.user_id]) State.allPredicciones[p.user_id] = {};
+    State.allPredicciones[p.user_id][p.match_id] = {
+      gl: p.gol_local, gv: p.gol_visitante,
+      cuota: parseFloat(p.cuota_apostada), mult: parseFloat(p.multiplicador), tend: p.tendencia, fase: p.fase
+    };
+  });
+}
+
+async function guardarPrediccion(match_id, gl, gv, fase, cuotasArr) {
+  const tend = tendencia(gl, gv);
+  let cuota = null, mult = null;
+  if (fase === 'grupos' && cuotasArr) {
+    cuota = tend === '1' ? cuotasArr[0] : tend === 'X' ? cuotasArr[1] : cuotasArr[2];
+    mult = multiplicadorPorCuota(cuota);
+  }
+  State.predicciones[match_id] = { gl, gv, cuota, mult, tend, fase };
+  LS.savePred(State.user.id, State.predicciones);
+  if (SUPA_ON && !State.user.id.startsWith('local_')) {
+    await supa.from('predicciones').upsert({
+      user_id: State.user.id, match_id, gol_local: gl, gol_visitante: gv,
+      tendencia: tend, cuota_apostada: cuota, multiplicador: mult, fase, updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id,match_id' });
+  }
+}
+
+async function guardarTodasPendientes() {
+  if (!SUPA_ON || State.user.id.startsWith('local_')) { LS.savePred(State.user.id, State.predicciones); return { ok: Object.keys(State.predicciones).length, err: 0 }; }
+  const rows = Object.entries(State.predicciones).map(([mid, p]) => ({
+    user_id: State.user.id, match_id: mid, gol_local: p.gl, gol_visitante: p.gv, tendencia: p.tend,
+    cuota_apostada: p.cuota, multiplicador: p.mult, fase: p.fase, updated_at: new Date().toISOString()
+  }));
+  if (!rows.length) return { ok:0, err:0 };
+  const { error } = await supa.from('predicciones').upsert(rows, { onConflict: 'user_id,match_id' });
+  if (error) return { ok: 0, err: rows.length };
+  return { ok: rows.length, err: 0 };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MOTOR DE SIMULACIÓN Y BRACKET
+// ═══════════════════════════════════════════════════════════════
+function calcularStandings(predOrRes) {
+  const tabla = {};
+  Object.keys(GRUPOS).forEach(g => {
+    tabla[g] = GRUPOS[g].map(eq => ({ eq, pts:0, gf:0, gc:0, dg:0, j:0, v:0, e:0, d:0 }));
+  });
+  PARTIDOS_GRUPOS.forEach(([mid, grupo, loc, vis]) => {
+    const r = predOrRes[mid]; if (!r) return;
+    const fila_l = tabla[grupo].find(x => x.eq === loc);
+    const fila_v = tabla[grupo].find(x => x.eq === vis);
+    fila_l.j++; fila_v.j++; fila_l.gf += r.gl; fila_l.gc += r.gv; fila_v.gf += r.gv; fila_v.gc += r.gl;
+    if (r.gl > r.gv)      { fila_l.pts += 3; fila_l.v++; fila_v.d++; }
+    else if (r.gl < r.gv) { fila_v.pts += 3; fila_v.v++; fila_l.d++; }
+    else                  { fila_l.pts++; fila_v.pts++; fila_l.e++; fila_v.e++; }
+  });
+  Object.keys(tabla).forEach(g => {
+    tabla[g].forEach(x => x.dg = x.gf - x.gc);
+    tabla[g].sort((a,b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf || a.eq.localeCompare(b.eq));
+  });
+  return tabla;
+}
+
+function getEquipoFromSlot(slot, standings, tercerosAsignados) {
+  if (slot.startsWith('T_')) return tercerosAsignados[slot] || null;
+  const grupo = slot[0]; const pos = parseInt(slot[1]) - 1;
+  if (!standings[grupo] || !standings[grupo][pos]) return null;
+  return standings[grupo][pos].eq;
+}
+
+function asignarTerceros(standings) {
+  const terceros = Object.keys(GRUPOS).map(g => ({ grupo: g, fila: standings[g][2] })).filter(x => x.fila && x.fila.j === 3);
+  if (terceros.length < 12) return null;
+  terceros.sort((a,b) => b.fila.pts - a.fila.pts || b.fila.dg - a.fila.dg || b.fila.gf - a.fila.gf);
+  const top8 = terceros.slice(0, 8);
+  const slots = [
+    { id: 'T_ABCDF', acepta: ['A','B','C','D','F'] }, { id: 'T_CDFGH', acepta: ['C','D','F','G','H'] },
+    { id: 'T_CEFHI', acepta: ['C','E','F','H','I'] }, { id: 'T_EHIJK', acepta: ['E','H','I','J','K'] },
+    { id: 'T_AEHIJ', acepta: ['A','E','H','I','J'] }, { id: 'T_BEFIJ', acepta: ['B','E','F','I','J'] },
+    { id: 'T_EFGIJ', acepta: ['E','F','G','I','J'] }, { id: 'T_DEIJL', acepta: ['D','E','I','J','L'] },
+  ];
+  const asignacion = {}; const usados = new Set();
+  function asignar(idx) {
+    if (idx === slots.length) return true;
+    const slot = slots[idx];
+    const candidatos = top8.filter(t => !usados.has(t.grupo) && slot.acepta.includes(t.grupo));
+    for (const c of candidatos) {
+      asignacion[slot.id] = c.fila.eq; usados.add(c.grupo);
+      if (asignar(idx+1)) return true;
+      delete asignacion[slot.id]; usados.delete(c.grupo);
+    }
+    return false;
+  }
+  if (!asignar(0)) return null;
+  return asignacion;
+}
+
+function buildBracket(predicciones) {
+  const stand = calcularStandings(predicciones);
+  const tercerosAsig = asignarTerceros(stand);
+  const result = { grupos: stand, tercerosAsig, r32: [], r16: [], qf: [], sf: [], tercer: null, final: null };
+
+  R32_SLOTS.forEach(([mid, sL, sV]) => {
+    const local = getEquipoFromSlot(sL, stand, tercerosAsig || {});
+    const vis = getEquipoFromSlot(sV, stand, tercerosAsig || {});
+    const pred = predicciones[mid]; let ganador = null;
+    if (local && vis && pred) ganador = pred.gl > pred.gv ? local : pred.gl < pred.gv ? vis : local;
+    result.r32.push({ mid, local, vis, pred, ganador });
+  });
+  R16_SLOTS.forEach(([mid, i1, i2]) => {
+    const local = result.r32[i1-1]?.ganador; const vis = result.r32[i2-1]?.ganador;
+    const pred = predicciones[mid]; let ganador = null;
+    if (local && vis && pred) ganador = pred.gl >= pred.gv ? local : vis;
+    result.r16.push({ mid, local, vis, pred, ganador });
+  });
+  QF_SLOTS.forEach(([mid, i1, i2]) => {
+    const local = result.r16[i1-1]?.ganador; const vis = result.r16[i2-1]?.ganador;
+    const pred = predicciones[mid]; let ganador = null;
+    if (local && vis && pred) ganador = pred.gl >= pred.gv ? local : vis;
+    result.qf.push({ mid, local, vis, pred, ganador });
+  });
+  SF_SLOTS.forEach(([mid, i1, i2]) => {
+    const local = result.qf[i1-1]?.ganador; const vis = result.qf[i2-1]?.ganador;
+    const pred = predicciones[mid]; let ganador = null, perdedor = null;
+    if (local && vis && pred) { ganador = pred.gl >= pred.gv ? local : vis; perdedor = ganador === local ? vis : local; }
+    result.sf.push({ mid, local, vis, pred, ganador, perdedor });
+  });
+  result.tercer = { mid: 'F3', local: result.sf[0]?.perdedor, vis: result.sf[1]?.perdedor, pred: predicciones['F3'] };
+  result.final = { mid: 'F1', local: result.sf[0]?.ganador, vis: result.sf[1]?.ganador, pred: predicciones['F1'] };
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MOTOR DE PUNTUACIÓN Y LEADERBOARD
+// ═══════════════════════════════════════════════════════════════
+const PTS_SUPERVIVENCIA = { r32: 0, r16: 2, qf: 3, sf: 5, final: 8, campeon: 12 };
+const PTS_CRUCE_TENDENCIA = 2; const PTS_CRUCE_EXACTO = 3;
+const ORDEN_RONDAS = ['r32','r16','qf','sf','final','campeon'];
+
+function rondaMaxAlcanzada(b, eq) {
+  if (!b.r32.some(p => p.local === eq || p.vis === eq)) return null;
+  if (!b.r16.some(p => p.local === eq || p.vis === eq)) return 'r32';
+  if (!b.qf.some(p => p.local === eq || p.vis === eq)) return 'r16';
+  if (!b.sf.some(p => p.local === eq || p.vis === eq)) return 'qf';
+  if (b.final && (b.final.local === eq || b.final.vis === eq)) {
+    if (b.final.pred) {
+      return (b.final.pred.gl >= b.final.pred.gv ? b.final.local : b.final.vis) === eq ? 'campeon' : 'final';
+    }
+    return 'final';
+  }
+  return 'sf';
+}
+
+function buscarPartidoEnBracket(b, mid) {
+  return b.r32.find(x=>x.mid===mid) || b.r16.find(x=>x.mid===mid) || b.qf.find(x=>x.mid===mid) || b.sf.find(x=>x.mid===mid) || (mid==='F3' ? b.tercer : mid==='F1' ? b.final : null);
+}
+
+function puntuarUsuario(predicciones) {
+  let total = 0, underdog = 0, aciertosT = 0, aciertosE = 0, supervivencia = 0, cruces = 0;
+  let porFase = { grupos:0, ko:0 };
+  const bracketUser = buildBracket(predicciones);
+  const bracketOf = buildBracket(Object.fromEntries(Object.entries(State.resultados).map(([k,v]) => [k, {gl: v.gl, gv: v.gv, fase: 'auto', tend: tendencia(v.gl, v.gv)}])));
+
+  Object.entries(predicciones).forEach(([mid, p]) => {
+    if (p.fase !== 'grupos') return;
+    const real = State.resultados[mid]; if (!real) return;
+    if (p.tend === tendencia(real.gl, real.gv)) {
+      aciertosT++; let pts = p.mult ? PUNTOS_BASE * p.mult : PUNTOS_BASE;
+      if (p.mult && p.mult >= UNDERDOG_THRESHOLD) underdog += pts;
+      if (p.gl === real.gl && p.gv === real.gv) { pts += BONUS_EXACTO; aciertosE++; }
+      total += pts; porFase.grupos += pts;
+    }
+  });
+  Object.keys(EQUIPOS).forEach(eq => {
+    const um = rondaMaxAlcanzada(bracketUser, eq); const om = rondaMaxAlcanzada(bracketOf, eq);
+    if (!um || !om) return;
+    const minIdx = Math.min(ORDEN_RONDAS.indexOf(um), ORDEN_RONDAS.indexOf(om));
+    for (let i = 1; i <= minIdx; i++) supervivencia += PTS_SUPERVIVENCIA[ORDEN_RONDAS[i]];
+  });
+  Object.entries(predicciones).forEach(([mid, p]) => {
+    if (p.fase === 'grupos') return;
+    const real = State.resultados[mid]; if (!real) return;
+    const eUser = buscarPartidoEnBracket(bracketUser, mid); const eOf = buscarPartidoEnBracket(bracketOf, mid);
+    if (eUser?.local && eUser?.vis && eOf?.local && eOf?.vis && new Set([eUser.local, eUser.vis]).has(eOf.local) && new Set([eUser.local, eUser.vis]).has(eOf.vis)) {
+      let predGL = p.gl, predGV = p.gv; if (eUser.local !== eOf.local) { predGL = p.gv; predGV = p.gl; }
+      if (tendencia(predGL, predGV) === tendencia(real.gl, real.gv)) {
+        aciertosT++; let pts = PTS_CRUCE_TENDENCIA;
+        if (predGL === real.gl && predGV === real.gv) { pts += PTS_CRUCE_EXACTO; aciertosE++; }
+        cruces += pts;
+      }
+    }
+  });
+  total += supervivencia + cruces; porFase.ko = supervivencia + cruces;
+  return { total: Math.round(total*10)/10, underdog: Math.round(underdog*10)/10, aciertosT, aciertosE, porFase, supervivencia: Math.round(supervivencia*10)/10, cruces: Math.round(cruces*10)/10 };
+}
+
+function calcularLeaderboard() {
+  const filas = State.allUsers.map(u => ({ ...u, ...puntuarUsuario(State.allPredicciones[u.id] || {}) }));
+  filas.sort((a,b) => b.total - a.total || b.aciertosE - a.aciertosE);
+  let masterId = null, max = 0; filas.forEach(f => { if (f.underdog > max) { max = f.underdog; masterId = f.id; } });
+  return { filas, masterId };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER: INTERFAZ Y COMPONENTES
+// ═══════════════════════════════════════════════════════════════
+function renderLogin() {
+  $('#app').innerHTML = `
+    <div class="min-h-screen flex flex-col justify-center px-6 py-12">
+      <div class="text-center mb-8">
+        <div class="text-6xl mb-2">⚽</div>
+        <h1 class="text-3xl font-black tracking-tight" style="color:var(--grass)">PORRA MUNDIAL</h1>
+        <div class="text-sm font-semibold mt-1" style="color:var(--gold)">2026 · FOOTBALL KNOWLEDGE</div>
+      </div>
+      <div class="card p-6 max-w-sm mx-auto w-full glow-grass">
+        <label class="block text-xs font-bold uppercase tracking-wide mb-2" style="color:var(--text-dim)">Nombre</label>
+        <input id="login-name" type="text" maxlength="20" autocomplete="off" class="w-full bg-transparent border rounded-lg px-3 py-3 text-base mb-5 focus:outline-none" style="border-color:var(--border)" placeholder="Ej: Alex">
+        <label class="block text-xs font-bold uppercase tracking-wide mb-2" style="color:var(--text-dim)">PIN (4 dígitos)</label>
+        <div class="flex justify-center mb-2" id="pin-dots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div>
+        <input id="login-pin" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" class="w-full bg-transparent border rounded-lg px-3 py-3 text-center text-2xl tracking-[1em] mb-5 focus:outline-none" style="border-color:var(--border); padding-left: 1em" placeholder="••••">
+        <button id="btn-login" class="btn btn-primary w-full">Entrar</button>
+      </div>
+    </div>`;
+  const pinInput = $('#login-pin');
+  pinInput.addEventListener('input', e => $$('#pin-dots .pin-dot').forEach((d,i) => d.classList.toggle('filled', i < e.target.value.length)));
+  $('#btn-login').addEventListener('click', async () => {
+    const nombre = $('#login-name').value; const pin = pinInput.value;
+    if (!nombre.trim() || pin.length !== 4) return toast('Completa los datos válidos', 'err');
+    try {
+      State.user = await login(nombre, pin); State.isAdmin = (pin === ADMIN_PIN);
+      LS.saveUser(State.user); LS.saveAdmin(State.isAdmin); await initApp();
+    } catch(e) { toast(e.message, 'err'); }
+  });
+}
+
+function renderShell() {
+  const banner = !State.cuotasModificadas ? `<div class="mx-3 mt-2 p-3 rounded-lg text-xs flex items-start gap-2" style="background:rgba(255,181,71,0.1); border:1px solid rgba(255,181,71,0.3); color:var(--warn)"><span class="text-base leading-none">⚠</span><div><b>Cuotas provisionales</b> estimadas. El admin las actualizará con cuotas de Winamax pronto.</div></div>` : '';
+  $('#app').innerHTML = `
+    <header class="sticky top-0 z-40 backdrop-blur" style="background:rgba(10,15,13,0.92); border-bottom:1px solid var(--border)">
+      <div class="flex items-center justify-between px-4 py-3">
+        <div class="flex items-center gap-2"><span class="text-2xl">⚽</span><div><div class="font-black text-sm leading-tight" style="color:var(--grass)">PORRA MUNDIAL</div><div class="text-[10px] font-bold" style="color:var(--gold)">2026 · ${State.user.nombre.toUpperCase()}</div></div></div>
+        <div class="flex gap-2">${State.isAdmin ? `<button id="btn-admin" class="btn btn-ghost text-xs" style="padding:6px 12px">Admin</button>`:''}<button id="btn-logout" class="btn btn-ghost text-xs" style="padding:6px 12px">Salir</button></div>
+      </div>${banner}
+      <nav class="flex border-t" style="border-color:var(--border)">
+        <button class="tab-btn ${State.tab==='predicciones'?'active':''}" data-tab="predicciones">⚽ Predicciones</button>
+        <button class="tab-btn ${State.tab==='leaderboard'?'active':''}" data-tab="leaderboard">🏆 Clasificación</button>
+        <button class="tab-btn ${State.tab==='resumen'?'active':''}" data-tab="resumen">📊 Mi Bracket</button>
+      </nav>
+    </header><main id="main" class="px-3 py-4"></main>`;
+  $$('.tab-btn').forEach(b => b.addEventListener('click', () => { State.tab = b.dataset.tab; renderShell(); }));
+  $('#btn-logout').addEventListener('click', () => { LS.clearUser(); State.user = null; renderLogin(); });
+  if (State.isAdmin) $('#btn-admin').addEventListener('click', renderAdmin);
+  renderMain();
+}
+
+function renderMain() {
+  if (State.tab === 'predicciones') renderPredicciones();
+  else if (State.tab === 'leaderboard') renderLeaderboard();
+  else renderResumen();
+}
+
+function renderPredicciones() {
+  const fases = ['grupos','r32','r16','qf','sf','final'];
+  const fasesLabel = { grupos:'Grupos', r32:'32avos', r16:'8vos', qf:'Cuartos', sf:'Semis', final:'Final' };
+  $('#main').innerHTML = `
+    <div class="scroll-x mb-4"><div class="flex gap-2 pb-2">${fases.map(f => `<button class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap fase-tab ${State.faseTab===f?'btn-primary':'card-2'}" data-fase="${f}">${fasesLabel[f]}</button>`).join('')}</div></div>
+    <div id="partidos-container"></div><button id="btn-save" class="float-save btn btn-primary flex items-center gap-2 shadow-2xl">☁ Guardar nube</button>`;
+  $$('.fase-tab').forEach(b => b.addEventListener('click', () => { State.faseTab = b.dataset.fase; renderPredicciones(); }));
+  $('#btn-save').addEventListener('click', async () => {
+    const btn = $('#btn-save'); btn.disabled = true; btn.innerHTML = 'Guardando...';
+    const res = await guardarTodasPendientes();
+    if (res.err === 0) { btn.classList.add('save-ok'); btn.innerHTML = '✓ Guardado'; toast(`${res.ok} subidas a la nube`, 'ok'); }
+    else { btn.innerHTML = '⚠ Error'; toast('Error al subir', 'err'); }
+    setTimeout(()=>{ btn.disabled = false; btn.innerHTML = '☁ Guardar nube'; btn.classList.remove('save-ok'); }, 1800);
+  });
+  if (State.faseTab === 'grupos') renderPartidosGrupos(); else renderPartidosKO(State.faseTab);
+}
+
+function renderPartidosGrupos() {
+  $('#partidos-container').innerHTML = [1,2,3].map(j => `
+    <section class="mb-6"><h2 class="text-xs font-bold uppercase tracking-wider mb-3 px-1" style="color:var(--text-dim)">Jornada ${j}</h2>
+      <div class="space-y-2">${PARTIDOS_GRUPOS.filter(p => p[5] === j).map(p => cardPartidoGrupo(p)).join('')}</div>
+    </section>`).join('');
+  enlazarInputsPartido();
+}
+
+function cardPartidoGrupo(p) {
+  const [mid, grupo, loc, vis, fecha] = p; const eqL = EQUIPOS[loc]; const eqV = EQUIPOS[vis];
+  const cuotas = State.cuotas[mid] || [2,3,3]; const pred = State.predicciones[mid] || {};
+  const tend = (pred.gl != null && pred.gv != null) ? tendencia(pred.gl, pred.gv) : null;
+  const mult = tend ? multiplicadorPorCuota(tend==='1'?cuotas[0]:tend==='X'?cuotas[1]:cuotas[2]) : null;
+  return `
+    <div class="card p-3" data-mid="${mid}">
+      <div class="flex items-center justify-between text-[10px] mb-2" style="color:var(--text-dim)"><span>Grupo ${grupo} · ${fecha}</span><span>${mult ? `×${mult.toFixed(1)}` : '—'}</span></div>
+      <div class="flex items-center gap-2">
+        <div class="flex-1 flex items-center gap-2 min-w-0"><span class="flag">${eqL.flag}</span><div class="truncate font-bold text-sm">${eqL.name}</div></div>
+        <input class="input-score score-l ${pred.gl!=null?'filled':''}" type="tel" inputmode="numeric" value="${pred.gl!=null?pred.gl:''}" data-mid="${mid}" data-side="l">
+        <span style="color:var(--text-dim)">-</span>
+        <input class="input-score score-v ${pred.gv!=null?'filled':''}" type="tel" inputmode="numeric" value="${pred.gv!=null?pred.gv:''}" data-mid="${mid}" data-side="v">
+        <div class="flex-1 flex items-center gap-2 min-w-0 justify-end text-right"><div class="truncate font-bold text-sm">${eqV.name}</div><span class="flag">${eqV.flag}</span></div>
+      </div>
+    </div>`;
+}
+
+function renderPartidosKO(fase) {
+  const cont = $('#partidos-container');
+  const requisitos = { r32:{ tipo:'grupos', total:PARTIDOS_GRUPOS.length, label:'grupos' }, r16:{ tipo:'r32', total:R32_SLOTS.length, label:'32avos' }, qf:{ tipo:'r16', total:R16_SLOTS.length, label:'octavos' }, sf:{ tipo:'qf', total:QF_SLOTS.length, label:'cuartos' }, final:{ tipo:'sf', total:SF_SLOTS.length, label:'semis' } };
+  const req = requisitos[fase];
+  let completos = req ? (req.tipo==='grupos' ? PARTIDOS_GRUPOS.filter(p=>State.predicciones[p[0]]).length : R32_SLOTS.filter(s=>State.predicciones[s[0]]).length) : 0;
+  
+  if (req && completos < req.total) {
+    cont.innerHTML = `<div class="card p-8 text-center"><div class="text-5xl mb-3">🔒</div><div class="font-bold mb-2">Fase Bloqueada</div><div class="text-sm text-dim">Termina la fase de ${req.label} primero (${completos}/${req.total}).</div></div>`;
+    return;
+  }
+  const bracket = buildBracket(State.predicciones);
+  const items = fase==='r32'?bracket.r32 : fase==='r16'?bracket.r16 : fase==='qf'?bracket.qf : fase==='sf'?bracket.sf : [bracket.tercer, bracket.final];
+  cont.innerHTML = `<div class="space-y-2">${items.map(it => cardPartidoKO(it)).join('')}</div>`;
+  enlazarInputsPartido();
+}
+
+function cardPartidoKO(it) {
+  if (!it) return ''; const pred = State.predicciones[it.mid] || {};
+  const eqL = it.local ? EQUIPOS[it.local] : null; const eqV = it.vis ? EQUIPOS[it.vis] : null;
+  return `
+    <div class="card p-3" data-mid="${it.mid}">
+      <div class="text-[10px] mb-2 text-dim">${it.mid}</div>
+      <div class="flex items-center gap-2">
+        <div class="flex-1 flex items-center gap-2 min-w-0"><span>${eqL?eqL.flag:'⬜'}</span><div class="truncate font-bold text-sm">${eqL?eqL.name:'—'}</div></div>
+        <input class="input-score ${pred.gl!=null?'filled':''}" type="tel" value="${pred.gl!=null?pred.gl:''}" data-mid="${it.mid}" data-side="l" ${!eqL?'disabled':''}>
+        <span>-</span>
+        <input class="input-score ${pred.gv!=null?'filled':''}" type="tel" value="${pred.gv!=null?pred.gv:''}" data-mid="${it.mid}" data-side="v" ${!eqV?'disabled':''}>
+        <div class="flex-1 flex items-center gap-2 min-w-0 justify-end text-right"><div class="truncate font-bold text-sm">${eqV?eqV.name:'—'}</div><span>${eqV?eqV.flag:'⬜'}</span></div>
+      </div>
+    </div>`;
+}
+
+function enlazarInputsPartido() {
+  $$('.input-score').forEach(inp => {
+    inp.addEventListener('input', async e => {
+      const mid = e.target.dataset.mid; const side = e.target.dataset.side;
+      const val = e.target.value.replace(/\D/g,''); e.target.value = val; if (val === '') return;
+      const actual = State.predicciones[mid] || {}; if (side==='l') actual.gl=parseInt(val); else actual.gv=parseInt(val);
+      if (actual.gl != null && actual.gv != null) {
+        const fase = PARTIDOS_GRUPOS.some(x=>x[0]===mid)?'grupos': (mid.startsWith('R32')?'r32':mid.startsWith('R16')?'r16':mid.startsWith('QF')?'qf':mid.startsWith('SF')?'sf':mid==='F3'?'tercer':'final');
+        await guardarPrediccion(mid, actual.gl, actual.gv, fase, State.cuotas[mid]);
+        e.target.classList.add('filled');
+      } else { State.predicciones[mid] = actual; }
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER: LEADERBOARD PREMIUM CON DISEÑO INTEGRADO
+// ═══════════════════════════════════════════════════════════════
+async function renderLeaderboard() {
+  const main = $('#main'); main.innerHTML = `<div class="card p-6 text-center skel" style="height:200px"></div>`;
+  await cargarTodasPredicciones(); await cargarResultados();
+  const { filas, masterId } = calcularLeaderboard();
+  const hayResultados = Object.keys(State.resultados).length > 0;
+
+  if (!filas.length) {
+    main.innerHTML = `<div class="card p-8 text-center"><div class="text-4xl mb-2">🏆</div><div class="font-bold">Ningún participante guardado en la nube.</div></div>`;
+    return;
+  }
+
+  main.innerHTML = `
+    ${!hayResultados ? `<div class="card p-4 mb-4 text-sm" style="background:rgba(0,255,136,0.06); border-color:rgba(0,255,136,0.2)"><div class="font-bold mb-1" style="color:var(--grass)">⏳ Esperando el inicio del Mundial</div><div style="color:var(--text-dim)">La clasificación se irá actualizando automáticamente según se introduzcan resultados oficiales.</div></div>` : ''}
+    <div class="card overflow-hidden border" style="border-color: var(--border)">
+      <div class="px-4 py-4 flex items-center justify-between" style="background: var(--bg-card-2); border-bottom:1px solid var(--border)">
+        <div class="font-bold text-sm tracking-wide text-white">🏆 CLASIFICACIÓN GENERAL</div>
+        <div class="text-[11px] font-bold pill pill-x1">${filas.length} PARTICIPANTES</div>
+      </div>
+      ${filas.map((f, i) => {
+        const isMe = f.id === State.user.id; const isMaster = f.id === masterId && f.underdog > 0;
+        const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':`<span class="text-sm font-bold" style="color:var(--text-dim)">${i+1}º</span>`;
+        return `
+        <details class="border-t" style="border-color:var(--border)" ${isMe?'open':''}>
+          <summary class="flex items-center px-4 py-3 select-none cursor-pointer" style="${isMe?'background:rgba(0,255,136,0.06)':''}">
+            <div class="w-8 text-center text-lg font-black">${medal}</div>
+            <div class="flex-1 min-w-0 ml-2">
+              <div class="font-bold text-sm flex items-center gap-2 flex-wrap text-white">${f.nombre} ${isMe?'<span class="pill pill-x12">TÚ</span>':''} ${isMaster?'<span class="pill badge-master">👑 Underdog Master</span>':''}</div>
+              <div class="text-[11px]" style="color:var(--text-dim)">${f.aciertosT} tot. · ${f.aciertosE} exactos</div>
+            </div>
+            <div class="text-right">
+              <div class="font-black text-xl" style="color:${i===0?'var(--gold)':'var(--grass)'}">${f.total}</div>
+              <div class="text-[9px] uppercase tracking-wider font-bold" style="color:var(--text-dim)">Puntos</div>
+            </div>
+          </summary>
+          <div class="px-4 pb-3 grid grid-cols-4 gap-2 text-xs" style="background: rgba(0,0,0,0.2)">
+            <div class="card-2 p-2 text-center" style="background: var(--bg-deep)"><div class="font-bold text-white">${f.porFase.grupos.toFixed(1)}</div><div style="color:var(--text-dim)">Grupos</div></div>
+            <div class="card-2 p-2 text-center" style="background: var(--bg-deep)"><div class="font-bold text-white">${f.supervivencia.toFixed(1)}</div><div style="color:var(--text-dim)">Superv.</div></div>
+            <div class="card-2 p-2 text-center" style="background: var(--bg-deep)"><div class="font-bold text-white">${f.cruces.toFixed(1)}</div><div style="color:var(--text-dim)">Cruces</div></div>
+            <div class="card-2 p-2 text-center" style="background: var(--bg-deep)"><div class="font-bold" style="color:var(--gold)">${f.underdog.toFixed(1)}</div><div style="color:var(--text-dim)">Sorpresas</div></div>
+          </div>
+        </details>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderResumen() {
+  const bracket = buildBracket(State.predicciones); const previstos = puntuarUsuario(State.predicciones);
+  const finalEq = bracket.final.local && bracket.final.vis && bracket.final.pred ? (bracket.final.pred.gl >= bracket.final.pred.gv ? bracket.final.local : bracket.final.vis) : null;
+  $('#main').innerHTML = `
+    <div class="grid grid-cols-2 gap-2 mb-4">
+      <div class="card p-3"><div class="text-xs font-bold text-dim">Puntos Actuales</div><div class="text-2xl font-black text-grass">${previstos.total}</div></div>
+      <div class="card p-3"><div class="text-xs font-bold text-dim">En Sorpresas</div><div class="text-2xl font-black text-gold">${previstos.underdog}</div></div>
+    </div>
+    <div class="card p-4 mb-4">
+      <h3 class="font-bold text-sm mb-3">Tu Bracket Simulado</h3>
+      ${finalEq ? `<div class="text-center mb-4"><div class="text-xs text-dim">Tu Campeón del Mundo</div><div class="text-2xl font-black text-gold">${EQUIPOS[finalEq].flag} ${EQUIPOS[finalEq].name}</div></div>` : ''}
+      <div class="space-y-2">
+        <div class="card-2 p-2 flex justify-between"><span>Semifinal 1</span><span>${bracket.sf[0]?.ganador || '—'}</span></div>
+        <div class="card-2 p-2 flex justify-between"><span>Semifinal 2</span><span>${bracket.sf[1]?.ganador || '—'}</span></div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PANEL ADMIN
+// ═══════════════════════════════════════════════════════════════
+function renderAdmin() {
+  const modal = el(`<div class="fixed inset-0 z-50 modal-bg flex items-center justify-center p-3"><div class="card w-full max-w-xl p-4 flex flex-col max-h-[85vh] overflow-y-auto"><div class="flex justify-between mb-4"><h2 class="font-black">⚙ Panel Resultados Oficiales</h2><button id="adm-close" class="btn btn-ghost text-xs py-1">Cerrar</button></div><div id="adm-body" class="space-y-2"></div></div></div>`);
+  document.body.appendChild(modal); $('#adm-close').addEventListener('click', () => modal.remove());
+  
+  $('#adm-body').innerHTML = PARTIDOS_GRUPOS.map(p => {
+    const r = State.resultados[p[0]] || {};
+    return `
+      <div class="card-2 p-2 flex items-center justify-between text-xs">
+        <span>${EQUIPOS[p[2]].name} vs ${EQUIPOS[p[3]].name}</span>
+        <div class="flex gap-1"><input class="w-10 bg-deep border text-center res-i-l" value="${r.gl!=null?r.gl:''}" data-mid="${p[0]}">-<input class="w-10 bg-deep border text-center res-i-v" value="${r.gv!=null?r.gv:''}" data-mid="${p[0]}"></div>
+      </div>`;
+  }).join('');
+
+  $$('#adm-body input').forEach(inp => inp.addEventListener('change', async e => {
+    const mid = e.target.dataset.mid; const row = e.target.closest('.card-2');
+    const gl = parseInt(row.querySelector('.res-i-l').value); const gv = parseInt(row.querySelector('.res-i-v').value);
+    if (!isNaN(gl) && !isNaN(gv)) {
+      State.resultados[mid] = { gl, gv }; LS.saveResults(State.resultados);
+      if (SUPA_ON) await supa.from('resultados').upsert({ match_id: mid, gol_local: gl, gol_visitante: gv, updated_at: new Date().toISOString() });
+      toast('Resultado subido', 'ok');
+    }
+  }));
+}
+
+async function initApp() { await cargarCuotas(); await cargarResultados(); if (State.user) await cargarPredicciones(State.user.id); renderShell(); }
+(async function bootstrap() { const u = LS.loadUser(); if (u) { State.user = u; State.isAdmin = LS.loadAdmin(); try { await initApp(); } catch { renderLogin(); } } else { renderLogin(); } })();
+</script>
+</body>
+</html>
