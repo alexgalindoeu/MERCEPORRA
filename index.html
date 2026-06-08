@@ -145,8 +145,8 @@ create policy "open_all_conf"   on config       for all using (true) with check 
 // ═══════════════════════════════════════════════════════════════
 // CONFIGURACIÓN — RELLENA ESTO ANTES DE NADA
 // ═══════════════════════════════════════════════════════════════
-const SUPABASE_URL  = ''; // ← Pega aquí tu URL de Supabase
-const SUPABASE_ANON = ''; // ← Pega aquí tu anon key
+const SUPABASE_URL  = 'https://grcrloyydcmzecwvuvng.supabase.co/rest/v1/'; // ← Pega aquí tu URL de Supabase
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdyY3Jsb3l5ZGNtemVjd3Z1dm5nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3Mzk5NzksImV4cCI6MjA5NjMxNTk3OX0.z4BdIFEBksoO8t4jHFtQyesCd9dPz_oLmGlaiRsEdJ8'; // ← Pega aquí tu anon key
 const ADMIN_PIN     = '7777'; // ← Cámbialo. Solo tú lo sabes.
 
 // Si dejas SUPABASE_URL vacío, la app funciona en modo offline (solo localStorage)
@@ -254,7 +254,7 @@ const GRUPOS = {
 };
 
 // Partidos fase de grupos: [id, grupo, local, visitante, fecha, jornada]
-const PARTIDOS_GRUPOS = [
+const PARTIDOS_GRUPOS = [const { data: users } = await supa.from('usuarios').select('id, nombre');
   // J1
   ['A1','A','MEX','RSA','11 Jun',1],['A2','A','KOR','CZE','11 Jun',1],
   ['B1','B','CAN','BIH','12 Jun',1],['B2','B','QAT','SUI','13 Jun',1],
@@ -559,7 +559,61 @@ async function guardarTodasPendientes() {
 // ═══════════════════════════════════════════════════════════════
 // MOTOR DE SIMULACIÓN: Standings, terceros, bracket
 // ═══════════════════════════════════════════════════════════════
-function calcularStandings(predOrRes) {
+main.innerHTML = `
+    ${!hayResultados ? `
+      <div class="card p-4 mb-4 text-sm" style="background:rgba(0,255,136,0.06); border-color:rgba(0,255,136,0.2)">
+        <div class="font-bold mb-1" style="color:var(--grass)">⏳ Esperando el inicio del Mundial</div>
+        <div style="color:var(--text-dim)">La clasificación se irá actualizando según se metan resultados oficiales. ${filas.length} jugador${filas.length>1?'es':''} ya tiene${filas.length>1?'n':''} predicciones cargadas.</div>
+      </div>` : ''}
+    <div class="card overflow-hidden border" style="border-color: var(--border)">
+      <div class="px-4 py-4 flex items-center justify-between" style="background: var(--bg-card-2); border-bottom:1px solid var(--border)">
+        <div class="font-bold text-sm tracking-wide text-white">🏆 CLASIFICACIÓN GENERAL</div>
+        <div class="text-[11px] font-bold pill pill-x1">${filas.length} PARTICIPANTES</div>
+      </div>
+      ${filas.map((f, i) => {
+        const isMe = f.id === State.user.id;
+        const isMaster = f.id === masterId && f.underdog > 0;
+        const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':`<span class="text-sm font-bold" style="color:var(--text-dim)">${i+1}º</span>`;
+        return `
+        <details class="border-t" style="border-color:var(--border)" ${isMe?'open':''}>
+          <summary class="flex items-center px-4 py-3 select-none cursor-pointer" style="${isMe?'background:rgba(0,255,136,0.06)':''}">
+            <div class="w-8 text-center text-lg font-black">${medal}</div>
+            <div class="flex-1 min-w-0 ml-2">
+              <div class="font-bold text-sm flex items-center gap-2 flex-wrap text-white">
+                ${f.nombre} ${isMe?'<span class="pill pill-x12">TÚ</span>':''}
+                ${isMaster?'<span class="pill badge-master">👑 Underdog Master</span>':''}
+              </div>
+              <div class="text-[11px]" style="color:var(--text-dim)">${f.aciertosT} tot. · ${f.aciertosE} maro. exacto</div>
+            </div>
+            <div class="text-right">
+              <div class="font-black text-xl" style="color:${i===0?'var(--gold)':'var(--grass)'}">${f.total}</div>
+              <div class="text-[9px] uppercase tracking-wider font-bold" style="color:var(--text-dim)">Puntos</div>
+            </div>
+          </summary>
+          <div class="px-4 pb-3 grid grid-cols-4 gap-2 text-xs" style="background: rgba(0,0,0,0.2)">
+            <div class="card-2 p-2 text-center" style="background: var(--bg-deep)">
+              <div class="font-bold text-white">${f.porFase.grupos.toFixed(1)}</div>
+              <div style="color:var(--text-dim)">Grupos</div>
+            </div>
+            <div class="card-2 p-2 text-center" style="background: var(--bg-deep)">
+              <div class="font-bold text-white">${f.supervivencia.toFixed(1)}</div>
+              <div style="color:var(--text-dim)">Superv.</div>
+            </div>
+            <div class="card-2 p-2 text-center" style="background: var(--bg-deep)">
+              <div class="font-bold text-white">${f.cruces.toFixed(1)}</div>
+              <div style="color:var(--text-dim)">Cruces</div>
+            </div>
+            <div class="card-2 p-2 text-center" style="background: var(--bg-deep)">
+              <div class="font-bold" style="color:var(--gold)">${f.underdog.toFixed(1)}</div>
+              <div style="color:var(--text-dim)">Sorpresas</div>
+            </div>
+          </div>
+        </details>`;
+      }).join('')}
+    </div>
+  `;
+  
+  function calcularStandings(predOrRes) {
   // predOrRes: { match_id: { gl, gv } }
   const tabla = {};
   Object.keys(GRUPOS).forEach(g => {
